@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Netflix Data Analysis Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red: #E50914;
+    --red-dim: #8B0000;
+    --black: #141414;
+    --dark: #1a1a1a;
+    --card: #1f1f1f;
+    --border: #2a2a2a;
+    --grey: #888;
+    --light: #ccc;
+    --white: #f5f5f5;
+    --gold: #F5A623;
+    --blue: #4A90E2;
+    --teal: #50E3C2;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ──────────────────────────────────────────── */
+  header {
+    background: linear-gradient(180deg, #000 0%, var(--black) 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 48px 24px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+
+  .logo-n {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 44px;
+    color: var(--red);
+    letter-spacing: -1px;
+    line-height: 1;
+    text-shadow: 0 0 24px rgba(229,9,20,0.4);
+  }
+
+  .header-text h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 2px;
+    color: var(--white);
+  }
+
+  .header-text p {
+    font-size: 11px;
+    color: var(--grey);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .header-badge {
+    margin-left: auto;
+    background: rgba(229,9,20,0.12);
+    border: 1px solid rgba(229,9,20,0.3);
+    color: var(--red);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    padding: 5px 14px;
+    border-radius: 20px;
+    text-transform: uppercase;
+  }
+
+  /* ── MAIN CONTAINER ──────────────────────────────────── */
+  main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 36px 32px 60px;
+  }
+
+  /* ── SECTION HEADINGS ─────────────────────────────────── */
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: var(--red);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── KPI STRIP ────────────────────────────────────────── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    margin-bottom: 36px;
+  }
+
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--red);
+    border-radius: 8px;
+    padding: 20px 20px 16px;
+    transition: transform .2s, border-color .2s;
+  }
+  .kpi-card:hover {
+    transform: translateY(-3px);
+    border-top-color: var(--gold);
+  }
+
+  .kpi-icon { font-size: 22px; margin-bottom: 10px; }
+  .kpi-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 38px;
+    color: var(--white);
+    line-height: 1;
+    letter-spacing: 1px;
+  }
+  .kpi-label {
+    font-size: 10px;
+    color: var(--grey);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 5px;
+  }
+
+  /* ── CHART GRID ───────────────────────────────────────── */
+  .chart-row {
+    display: grid;
+    gap: 18px;
+    margin-bottom: 22px;
+  }
+  .cols-2 { grid-template-columns: 1fr 1fr; }
+  .cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .cols-1-2 { grid-template-columns: 1fr 2fr; }
+  .cols-2-1 { grid-template-columns: 2fr 1fr; }
+
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 22px 24px 18px;
+  }
+
+  .chart-card h3 {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--light);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .chart-card h3 span.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    background: var(--red);
+  }
+
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+  }
+
+  /* ── INSIGHTS GRID ────────────────────────────────────── */
+  .insights-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-top: 8px;
+  }
+
+  .insight-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px;
+    border-left: 3px solid var(--red);
+    transition: border-left-color .2s;
+  }
+  .insight-card:hover { border-left-color: var(--gold); }
+  .insight-card .insight-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    color: var(--red);
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .insight-card .insight-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--white);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .insight-card p {
+    font-size: 12px;
+    color: var(--grey);
+    line-height: 1.5;
+  }
+
+  /* ── FOOTER ──────────────────────────────────────────── */
+  footer {
+    border-top: 1px solid var(--border);
+    text-align: center;
+    padding: 24px;
+    font-size: 11px;
+    color: var(--grey);
+    letter-spacing: 1px;
+  }
+  footer strong { color: var(--red); }
+
+  /* ── SCROLLBAR ────────────────────────────────────────── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--black); }
+  ::-webkit-scrollbar-thumb { background: var(--red-dim); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-n">N</div>
+  <div class="header-text">
+    <h1>Netflix Content Intelligence</h1>
+    <p>Data Analyst Portfolio Project · Python · Pandas · SQL · Seaborn</p>
+  </div>
+  <div class="header-badge">8,807 Titles Analyzed</div>
+</header>
+
+<main>
+
+  <!-- KPI Strip -->
+  <div class="section-title">Key Performance Indicators</div>
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon">🎬</div>
+      <div class="kpi-value">8,807</div>
+      <div class="kpi-label">Total Titles</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon">🎥</div>
+      <div class="kpi-value">6,159</div>
+      <div class="kpi-label">Movies</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon">📺</div>
+      <div class="kpi-value">2,648</div>
+      <div class="kpi-label">TV Shows</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon">🌍</div>
+      <div class="kpi-value">16</div>
+      <div class="kpi-label">Countries</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon">⏱️</div>
+      <div class="kpi-value">120<span style="font-size:20px">min</span></div>
+      <div class="kpi-label">Avg Movie Length</div>
+    </div>
+  </div>
+
+  <!-- Row 1: Donut + Line -->
+  <div class="section-title">Content Distribution & Growth</div>
+  <div class="chart-row cols-1-2">
+    <div class="chart-card">
+      <h3><span class="dot"></span>Content Type Split</h3>
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="donutChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3><span class="dot" style="background:var(--gold)"></span>Yearly Content Growth (2014–2023)</h3>
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="lineChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Bar charts -->
+  <div class="section-title">Genre, Country & Ratings Analysis</div>
+  <div class="chart-row cols-3">
+    <div class="chart-card">
+      <h3><span class="dot"></span>Top 10 Genres</h3>
+      <div class="chart-wrap" style="height:300px">
+        <canvas id="genreChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3><span class="dot" style="background:var(--blue)"></span>Top 10 Countries</h3>
+      <div class="chart-wrap" style="height:300px">
+        <canvas id="countryChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3><span class="dot" style="background:var(--teal)"></span>Ratings Distribution</h3>
+      <div class="chart-wrap" style="height:300px">
+        <canvas id="ratingsChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Business Insights -->
+  <div class="section-title">Business Insights</div>
+  <div class="insights-grid">
+    <div class="insight-card">
+      <div class="insight-num">70%</div>
+      <div class="insight-title">Movie-Dominant Library</div>
+      <p>Movies make up 70% of the catalog; TV shows drive longer session engagement.</p>
+    </div>
+    <div class="insight-card">
+      <div class="insight-num">2018</div>
+      <div class="insight-title">Peak Growth Year</div>
+      <p>900 titles added in 2018 — Netflix's most aggressive expansion year before COVID moderation.</p>
+    </div>
+    <div class="insight-card">
+      <div class="insight-num">34%</div>
+      <div class="insight-title">US Content Share</div>
+      <p>USA leads with 34% of catalog. India (#2) and South Korea are the fastest-growing markets.</p>
+    </div>
+    <div class="insight-card">
+      <div class="insight-num">TV-MA</div>
+      <div class="insight-title">Dominant Rating</div>
+      <p>30.6% of all titles are TV-MA, confirming Netflix's strategy targeting adult audiences 17+.</p>
+    </div>
+    <div class="insight-card">
+      <div class="insight-num">40%</div>
+      <div class="insight-title">One-Season Shows</div>
+      <p>40% of TV shows have just 1 season — Netflix's "launch many, renew few" content model in action.</p>
+    </div>
+    <div class="insight-card">
+      <div class="insight-num">120</div>
+      <div class="insight-title">Average Movie Runtime</div>
+      <p>120-minute average aligns with theatrical norms, mixing Netflix originals with acquired films.</p>
+    </div>
+    <div class="insight-card">
+      <div class="insight-num">Sep</div>
+      <div class="insight-title">Peak Addition Month</div>
+      <p>September sees the most new content, aligned with post-summer re-engagement strategy.</p>
+    </div>
+    <div class="insight-card">
+      <div class="insight-num">27%</div>
+      <div class="insight-title">Fresh Content Rate</div>
+      <p>~27% of titles added within 2 years of release — balanced mix of new hits and classic library.</p>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Built with <strong>Python · Pandas · NumPy · Matplotlib · Seaborn · SQLite</strong> &nbsp;|&nbsp;
+  Dataset: Netflix Movies & TV Shows (Kaggle) &nbsp;|&nbsp;
+  Data Analyst Portfolio Project
+</footer>
+
+<script>
+const NR = '#E50914', NG = '#1a1a1a', NW = '#cccccc', NGR = '#888';
+const GOLD = '#F5A623', BLUE = '#4A90E2', TEAL = '#50E3C2';
+const PALETTE = [NR, GOLD, BLUE, TEAL, '#9013FE', '#50E3C2', '#BD10E0', '#B8E986', '#FF6B6B', '#4ECDC4'];
+
+const defaults = {
+  color: NW,
+  font: { family: 'Inter', size: 11 }
+};
+Chart.defaults.color = NW;
+Chart.defaults.font.family = 'Inter';
+
+const gridOpts = {
+  color: 'rgba(255,255,255,0.06)',
+  drawBorder: false,
+};
+
+// ── 1. DONUT ─────────────────────────────────────────────
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Movie', 'TV Show'],
+    datasets: [{
+      data: [6159, 2648],
+      backgroundColor: [NR, GOLD],
+      borderColor: '#141414',
+      borderWidth: 4,
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    cutout: '60%',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { color: NW, padding: 16, font: { size: 12 } }
+      },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` ${ctx.label}: ${ctx.parsed.toLocaleString()} (${(ctx.parsed/8807*100).toFixed(1)}%)`
+        }
+      }
+    }
+  }
+});
+
+// ── 2. LINE ───────────────────────────────────────────────
+const years  = [2014,2015,2016,2017,2018,2019,2020,2021,2022,2023];
+const movies = [587, 603, 607, 578, 632, 555, 616, 616, 625, 617];
+const shows  = [242, 250, 278, 254, 268, 252, 261, 265, 264, 274];
+
+new Chart(document.getElementById('lineChart'), {
+  type: 'line',
+  data: {
+    labels: years,
+    datasets: [
+      {
+        label: 'Movies',
+        data: movies,
+        borderColor: NR,
+        backgroundColor: 'rgba(229,9,20,0.08)',
+        fill: true,
+        tension: 0.4,
+        pointBackgroundColor: NR,
+        pointRadius: 5,
+        borderWidth: 2.5
+      },
+      {
+        label: 'TV Shows',
+        data: shows,
+        borderColor: GOLD,
+        backgroundColor: 'rgba(245,166,35,0.08)',
+        fill: true,
+        tension: 0.4,
+        pointBackgroundColor: GOLD,
+        pointRadius: 5,
+        borderWidth: 2.5
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { labels: { color: NW, font: { size: 12 } } }
+    },
+    scales: {
+      x: { grid: gridOpts, ticks: { color: NGR } },
+      y: { grid: gridOpts, ticks: { color: NGR } }
+    }
+  }
+});
+
+// ── 3. GENRES ─────────────────────────────────────────────
+const genreLabels = ["Kids' TV","Independent Movies","Documentaries","Music & Musicals","Stand-Up Comedy","Anime Series","Classic Movies","Horror Movies","Reality TV","Crime TV Shows"];
+const genreVals   = [928,907,904,903,900,896,892,887,884,878];
+
+new Chart(document.getElementById('genreChart'), {
+  type: 'bar',
+  data: {
+    labels: genreLabels.map(l => l.length > 16 ? l.slice(0,14)+'…' : l),
+    datasets: [{
+      data: genreVals,
+      backgroundColor: genreVals.map((_, i) => `rgba(229,9,20,${0.4 + i*0.06})`),
+      borderColor: 'transparent',
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: gridOpts, ticks: { color: NGR } },
+      y: { grid: { display: false }, ticks: { color: NW, font: { size: 10 } } }
+    }
+  }
+});
+
+// ── 4. COUNTRIES ──────────────────────────────────────────
+const cLabels = ['United States','India','United Kingdom','Japan','Others','South Korea','France','Canada','Germany','Spain'];
+const cVals   = [3000,1302,650,521,493,399,352,332,287,250];
+
+new Chart(document.getElementById('countryChart'), {
+  type: 'bar',
+  data: {
+    labels: cLabels,
+    datasets: [{
+      data: cVals,
+      backgroundColor: cVals.map((_, i) => `rgba(74,144,226,${0.35 + i*0.065})`),
+      borderColor: 'transparent',
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: gridOpts, ticks: { color: NGR } },
+      y: { grid: { display: false }, ticks: { color: NW, font: { size: 10 } } }
+    }
+  }
+});
+
+// ── 5. RATINGS ─────────────────────────────────────────────
+const rLabels = ['TV-MA','TV-14','R','TV-PG','PG-13','PG','TV-G','G'];
+const rVals   = [2692,2148,1072,1013,701,529,386,266];
+
+new Chart(document.getElementById('ratingsChart'), {
+  type: 'bar',
+  data: {
+    labels: rLabels,
+    datasets: [{
+      data: rVals,
+      backgroundColor: PALETTE.slice(0, 8),
+      borderColor: 'transparent',
+      borderRadius: 5,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: NW } },
+      y: { grid: gridOpts, ticks: { color: NGR } }
+    }
+  }
+});
+</script>
+</body>
+</html>
